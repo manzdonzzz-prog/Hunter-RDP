@@ -67,24 +67,19 @@ jobs:
           [Res]::ChangeDisplaySettings([ref]$dm, 0)
           echo "Resolusi Dikunci 1280x720"
 
-      - name: Wallpaper Langsung Ke-Apply
+      - name: Wallpaper Langsung Ke-Apply - UDAH DI-FIX
         shell: powershell
         run: |
           $wall = Get-ChildItem -Recurse -Filter "wallpaper.jpg" | Select-Object -First 1
           if ($wall) {
             Copy-Item $wall.FullName "C:\wallpaper.jpg" -Force
             Remove-Item "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper" -Force -ErrorAction SilentlyContinue
-            Remove-Item "$env:APPDATA\Microsoft\Windows\Themes\CachedFiles\*" -Force -Recurse -ErrorAction SilentlyContinue
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallPaper" -Value "C:\wallpaper.jpg"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallpaperStyle" -Value "10"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "TileWallpaper" -Value "0"
-            Add-Type @"
-            using System.Runtime.InteropServices;
-            public class Wall { [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }
-            "@
+            Add-Type -TypeDefinition "using System.Runtime.InteropServices; public class Wall { [DllImport(\"user32.dll\", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }"
             [Wall]::SystemParametersInfo(20, 0, "C:\wallpaper.jpg", 3)
-            Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
+            rundll32.exe user32.dll, UpdatePerUserSystemParameters
             echo "Wallpaper LANGSUNG KE-APPLY!"
           } else {
             echo "wallpaper.jpg tidak ketemu!"
