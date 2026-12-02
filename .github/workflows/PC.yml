@@ -1,25 +1,32 @@
-name: PC Tailscale
+name: PC Windows Tailscale
 on: workflow_dispatch
 jobs:
   pc:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 360
     steps:
-      - name: Install Desktop + RDP
+      - name: Bikin User + Aktifin RDP
         run: |
-          sudo apt update
-          sudo apt install -y xfce4 xrdp
-          sudo adduser manz --gecos "" --disabled-password
-          echo "manz:${{ secrets.RDP_PASSWORD }}" | sudo chpasswd
-          sudo systemctl enable xrdp
-          sudo systemctl start xrdp
+          net user manz ${{ secrets.RDP_PASSWORD }} /add
+          net localgroup administrators manz /add
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
+        shell: powershell
 
-      - name: Sambungin Tailscale + Munculin IP
+      - name: Install Tailscale + Munculin IP
         run: |
-          curl -fsSL https://tailscale.com/install.sh | sh
-          sudo tailscale up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=pc-gratis
+          Invoke-WebRequest -Uri https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi -OutFile tailscale.msi
+          Start-Process msiexec.exe -ArgumentList '/i tailscale.msi /quiet /norestart' -Wait
+          $tailscale = "C:\Program Files\Tailscale\tailscale.exe"
+          & $tailscale up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=pc-windows
           echo "=================================="
-          echo "INI IP PC LU, COPY INI:"
-          tailscale ip -4
+          echo "INI IP WINDOWS LU, COPY INI:"
+          & $tailscale ip -4
           echo "=================================="
-          tailscale status
+          & $tailscale status
+        shell: powershell
+
+      - name: Biar Gak Mati
+        run: Start-Sleep -Seconds 21000
+        shell: powershell
