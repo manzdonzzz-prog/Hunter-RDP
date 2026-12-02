@@ -1,4 +1,4 @@
-name: DESKTOP
+name: PC Tailscale
 on: workflow_dispatch
 jobs:
   pc:
@@ -10,12 +10,16 @@ jobs:
           sudo apt update
           sudo apt install -y xfce4 xrdp
           sudo adduser manz --gecos "" --disabled-password
-          echo "manz:manz123" | sudo chpasswd
+          echo "manz:${{ secrets.RDP_PASSWORD }}" | sudo chpasswd
           sudo systemctl enable xrdp
+          sudo systemctl start xrdp
 
-      - name: Sambungin Tailscale
-        uses: tailscale/github-action@v2
-        with:
-          oauth-client-id: ${{ secrets.TS_CLIENT_ID }}
-          oauth-client-secret: ${{ secrets.TS_SECRET }}
-          tags: tag:pc-gratis
+      - name: Sambungin Tailscale + Munculin IP
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=pc-gratis
+          echo "=================================="
+          echo "INI IP PC LU, COPY INI:"
+          tailscale ip -4
+          echo "=================================="
+          tailscale status
