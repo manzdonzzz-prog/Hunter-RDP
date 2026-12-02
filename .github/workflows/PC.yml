@@ -5,8 +5,18 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 360
     steps:
-      - name: Bikin User + Aktifin RDP
+      - name: Ambil File Dari Repo (Buat Wallpaper)
+        uses: actions/checkout@v4
+
+      - name: FIX ERROR + Bikin User + Aktifin RDP
         run: |
+          # INI KUNCI FIX ERROR LU - Matiin Aturan Password Ribet
+          secedit /export /cfg C:\sec.cfg
+          (Get-Content C:\sec.cfg).Replace("PasswordComplexity = 1", "PasswordComplexity = 0").Replace("MinimumPasswordLength = 7", "MinimumPasswordLength = 0") | Set-Content C:\sec.cfg
+          secedit /configure /db C:\Windows\security\local.sdb /cfg C:\sec.cfg /areas SECURITYPOLICY
+          Remove-Item C:\sec.cfg -Force
+
+          # Sekarang Bikin User, Dijamin Berhasil
           net user manz ${{ secrets.RDP_PASSWORD }} /add
           net localgroup administrators manz /add
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
@@ -14,17 +24,55 @@ jobs:
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
         shell: powershell
 
+      - name: KUNCI LANCAR + SMOOTH
+        run: |
+          Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name "VisualFXSetting" -Value 2
+          powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+          Stop-Service wuauserv -Force
+          Set-MpPreference -DisableRealtimeMonitoring $true
+          # Bersihin Sampah Biar Enteng
+          Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue
+        shell: powershell
+
+      - name: SET WALLPAPER DARI FOTO DI REPO
+        run: |
+          # Cari foto wallpaper di repo lu, namanya harus wallpaper.jpg
+          $wall = Get-ChildItem -Recurse -Filter "wallpaper.jpg" | Select-Object -First 1
+          if ($wall) {
+            Copy-Item $wall.FullName "C:\wallpaper.jpg" -Force
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallPaper" -Value "C:\wallpaper.jpg"
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallpaperStyle" -Value "10"
+            rundll32.exe user32.dll, UpdatePerUserSystemParameters
+            echo "Wallpaper Berhasil Diganti!"
+          } else {
+            echo "File wallpaper.jpg Gak Ketemu di Repo!"
+          }
+        shell: powershell
+
+      - name: ULTRA STORAGE - Google Drive Jadi Drive Z:
+        run: |
+          Invoke-WebRequest -Uri https://downloads.rclone.org/rclone-current-windows-amd64.zip -OutFile rclone.zip
+          Expand-Archive rclone.zip -DestinationPath C:\rclone -Force
+          $rclone = Get-ChildItem "C:\rclone\rclone-*\rclone.exe" | Select-Object -First 1
+          # Kalo Secret RCLONE_DRIVE ada, langsung mount. Kalo gak ada, skip biar gak error
+          if ("${{ secrets.RCLONE_DRIVE }}" -ne "") {
+            $env:RCLONE_CONFIG = "${{ secrets.RCLONE_DRIVE }}"
+            Start-Process -FilePath $rclone.FullName -ArgumentList "mount drive: Z: --vfs-cache-mode full --daemon" -NoNewWindow
+            echo "Drive Z: Udah Jadi Ultra Storage Google Drive!"
+          } else {
+            echo "Secret RCLONE_DRIVE Belum Dibikin, Ultra Storage Di Skip. Buka aja drive.google.com di browser."
+          }
+        shell: powershell
+
       - name: Install Tailscale + Munculin IP
         run: |
           Invoke-WebRequest -Uri https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi -OutFile tailscale.msi
           Start-Process msiexec.exe -ArgumentList '/i tailscale.msi /quiet /norestart' -Wait
-          $tailscale = "C:\Program Files\Tailscale\tailscale.exe"
-          & $tailscale up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=pc-windows
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TS_AUTHKEY }} --hostname=Hunter-RDP
           echo "=================================="
-          echo "INI IP WINDOWS LU, COPY INI:"
-          & $tailscale ip -4
+          echo "INI IP LU:"
+          & "C:\Program Files\Tailscale\tailscale.exe" ip -4
           echo "=================================="
-          & $tailscale status
         shell: powershell
 
       - name: Biar Gak Mati
