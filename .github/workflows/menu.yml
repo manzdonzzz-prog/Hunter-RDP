@@ -1,0 +1,5 @@
+# YANG TADI (LINUX - GAK BISA KE WINDOWS APP)
+runs-on: ubuntu-latest
+
+# GANTI JADI INI (WINDOWS - BISA KE WINDOWS APP)
+runs-on: windows-latest
