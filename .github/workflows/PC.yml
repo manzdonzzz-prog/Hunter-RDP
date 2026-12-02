@@ -1,0 +1,21 @@
+name: DESKTOP
+on: workflow_dispatch
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install Desktop + RDP
+        run: |
+          sudo apt update
+          sudo apt install -y xfce4 xrdp
+          sudo adduser manz --gecos "" --disabled-password
+          echo "manz:manz123" | sudo chpasswd
+          sudo systemctl enable xrdp
+
+      - name: Sambungin Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          oauth-client-id: ${{ secrets.TS_CLIENT_ID }}
+          oauth-client-secret: ${{ secrets.TS_SECRET }}
+          tags: tag:pc-gratis
