@@ -34,6 +34,7 @@ jobs:
           powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
           Stop-Service wuauserv -Force
           Set-MpPreference -DisableRealtimeMonitoring $true
+
       - name: KUNCI RESOLUSI 1280x720 BIAR RINGAN
         shell: powershell
         run: |
@@ -64,34 +65,31 @@ jobs:
           $dm.dmDisplayFrequency = 60
           $dm.dmFields = 0x400000 -bor 0x80000 -bor 0x40000 -bor 0x800000
           [Res]::ChangeDisplaySettings([ref]$dm, 0)
-          echo "Resolusi Dikunci ke 1280x720 - Ringan!"
-          
+          echo "Resolusi Dikunci 1280x720"
+
       - name: Wallpaper Langsung Ke-Apply
         shell: powershell
         run: |
           $wall = Get-ChildItem -Recurse -Filter "wallpaper.jpg" | Select-Object -First 1
           if ($wall) {
             Copy-Item $wall.FullName "C:\wallpaper.jpg" -Force
-            # Hapus cache wallpaper lama biar gak balik lagi
             Remove-Item "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper" -Force -ErrorAction SilentlyContinue
             Remove-Item "$env:APPDATA\Microsoft\Windows\Themes\CachedFiles\*" -Force -Recurse -ErrorAction SilentlyContinue
-            # Set ke Registry
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallPaper" -Value "C:\wallpaper.jpg"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallpaperStyle" -Value "10"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "TileWallpaper" -Value "0"
-            # PAKSA WINDOWS GANTI SEKARANG JUGA
             Add-Type @"
             using System.Runtime.InteropServices;
             public class Wall { [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }
             "@
             [Wall]::SystemParametersInfo(20, 0, "C:\wallpaper.jpg", 3)
-            # Refresh Explorer biar langsung keliatan
             Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
             echo "Wallpaper LANGSUNG KE-APPLY!"
           } else {
-            echo "wallpaper.jpg tidak ketemu! Cek nama file-nya"
+            echo "wallpaper.jpg tidak ketemu!"
           }
+
       - name: Ultra Storage Google Drive
         shell: powershell
         run: |
