@@ -67,7 +67,7 @@ jobs:
           [Res]::ChangeDisplaySettings([ref]$dm, 0)
           echo "Resolusi Dikunci 1280x720"
 
-      - name: Wallpaper Langsung Ke-Apply - UDAH DI-FIX
+      - name: Wallpaper Langsung Ke-Apply - VERSI AMAN TANPA Add-Type
         shell: powershell
         run: |
           $wall = Get-ChildItem -Recurse -Filter "wallpaper.jpg" | Select-Object -First 1
@@ -77,8 +77,8 @@ jobs:
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallPaper" -Value "C:\wallpaper.jpg"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "WallpaperStyle" -Value "10"
             Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name "TileWallpaper" -Value "0"
-            Add-Type -TypeDefinition "using System.Runtime.InteropServices; public class Wall { [DllImport(\"user32.dll\", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }"
-            [Wall]::SystemParametersInfo(20, 0, "C:\wallpaper.jpg", 3)
+            rundll32.exe user32.dll, UpdatePerUserSystemParameters
+            Start-Sleep -Seconds 2
             rundll32.exe user32.dll, UpdatePerUserSystemParameters
             echo "Wallpaper LANGSUNG KE-APPLY!"
           } else {
