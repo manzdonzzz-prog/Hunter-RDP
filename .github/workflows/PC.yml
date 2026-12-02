@@ -1,4 +1,4 @@
-name: PC Windows Tailscale
+name: PC
 on: workflow_dispatch
 jobs:
   pc:
